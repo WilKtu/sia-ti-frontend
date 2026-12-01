@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asistente inteligente · SIA TI</title>
+  <meta name="description" content="Asistencia técnica con IA basada en artículos verificados">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/asistente.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <div id="navbar-root"></div>
+
+  <main class="container" id="contenido">
+    <header class="page-header">
+      <div>
+        <h1 class="page-header__title">Asistente inteligente</h1>
+        <p class="page-header__subtitle">Consulte orientaciones técnicas basadas únicamente en artículos activos y verificados.</p>
+      </div>
+      <div class="page-header__actions">
+        <a class="btn btn-secondary" href="historial.html">Ver historial</a>
+      </div>
+    </header>
+
+    <div class="assist-grid">
+      <section class="card section" aria-label="Formulario de consulta">
+        <form id="assist-form" class="assist-form" novalidate>
+          <div class="assist-form__row">
+            <div class="form-group">
+              <label class="form-label" for="incidente-id">ID del incidente *</label>
+              <input class="input" type="number" id="incidente-id" name="incidenteId" min="1" step="1" placeholder="Ej: 12" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="top-k">Máximo de fuentes (3 a 5)</label>
+              <select class="select" id="top-k" name="topK">
+                <option value="3">3 fuentes</option>
+                <option value="4">4 fuentes</option>
+                <option value="5" selected>5 fuentes</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="consulta-texto">Descripción del incidente *</label>
+            <textarea class="input" id="consulta-texto" name="query" rows="4" placeholder="Describa los síntomas, equipo afectado o mensaje de error..." required></textarea>
+            <span class="form-error" id="form-error" role="alert"></span>
+          </div>
+
+          <div>
+            <button type="submit" class="btn btn-primary" id="btn-consultar">Consultar asistente</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="estado-carga" class="assist-state assist-state--loading is-hidden" aria-live="polite">
+        <p>Buscando artículos relevantes y generando orientación técnica...</p>
+      </section>
+
+      <section id="estado-sin-resultados" class="assist-state assist-state--empty is-hidden" aria-live="polite">
+        <h2>Sin resultados relevantes</h2>
+        <p id="mensaje-sin-resultados"></p>
+      </section>
+
+      <section id="estado-error" class="assist-state assist-state--error is-hidden" role="alert">
+        <h2>Error al procesar la consulta</h2>
+        <p id="mensaje-error"></p>
+      </section>
+
+      <section id="panel-resultado" class="card section is-hidden" aria-live="polite">
+        <h2>Orientación sugerida</h2>
+        <p id="texto-respuesta"></p>
+
+        <h3>Pasos recomendados</h3>
+        <ol id="lista-pasos" class="assist-steps"></ol>
+
+        <h3>Fuentes verificadas</h3>
+        <div id="lista-fuentes" class="sources-list"></div>
+
+        <div id="caja-calificacion" class="rating-box is-hidden">
+          <h3>Califique esta respuesta</h3>
+          <div id="contenedor-estrellas"></div>
+          <div class="form-group">
+            <label class="form-label" for="comentario-calificacion">Comentario (opcional)</label>
+            <input class="input" type="text" id="comentario-calificacion" maxlength="500" placeholder="¿Le sirvió esta orientación?">
+          </div>
+          <div>
+            <button type="button" class="btn btn-secondary" id="btn-guardar-calificacion">Guardar calificación</button>
+            <span id="estado-calificacion" role="status"></span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">SIA TI · Sistema inteligente de análisis de incidentes tecnológicos</footer>
+
+  <script type="module" src="js/pages/asistente.js"></script>
+</body>
+</html>
