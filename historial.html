@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Historial de consultas IA · SIA TI</title>
+  <meta name="description" content="Historial de consultas previas al asistente por incidente">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/asistente.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <div id="navbar-root"></div>
+
+  <main class="container" id="contenido">
+    <header class="page-header">
+      <div>
+        <h1 class="page-header__title">Historial de consultas IA</h1>
+        <p class="page-header__subtitle">Consulte el registro de preguntas, respuestas y estados previos por incidente.</p>
+      </div>
+      <div class="page-header__actions">
+        <a class="btn btn-primary" href="asistente.html">Ir al asistente</a>
+      </div>
+    </header>
+
+    <div class="assist-grid">
+      <section class="card section" aria-label="Buscar historial por incidente">
+        <form id="history-form" class="toolbar" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="historial-incidente-id">ID del incidente</label>
+            <input class="input" type="number" id="historial-incidente-id" min="1" step="1" placeholder="Ej: 12" required>
+          </div>
+          <div class="toolbar__actions">
+            <button type="submit" class="btn btn-primary" id="btn-buscar-historial">Cargar historial</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="historial-carga" class="assist-state assist-state--loading is-hidden" aria-live="polite">
+        <p>Cargando historial del incidente...</p>
+      </section>
+
+      <section id="historial-vacio" class="assist-state assist-state--empty is-hidden" aria-live="polite">
+        <p>No hay consultas previas registradas para este incidente.</p>
+      </section>
+
+      <section id="historial-error" class="assist-state assist-state--error is-hidden" role="alert">
+        <p id="historial-mensaje-error"></p>
+      </section>
+
+      <section id="historial-lista" class="history-list" aria-live="polite"></section>
+    </div>
+  </main>
+
+  <footer class="footer">SIA TI · Sistema inteligente de análisis de incidentes tecnológicos</footer>
+
+  <script type="module" src="js/pages/historial.js"></script>
+</body>
+</html>
