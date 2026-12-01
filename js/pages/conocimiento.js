@@ -24,6 +24,15 @@ function toggle(label, checked, onChange) {
   return sw;
 }
 
+async function sincronizarIndiceArticulo(id) {
+  if (!id) return;
+  try {
+    await knowledgeApi.indexArticle(id);
+  } catch (err) {
+    toast.warning(`El artículo se guardó en MySQL, pero falló la sincronización vectorial: ${err.message}`);
+  }
+}
+
 /* ---------- Acciones de estado ---------- */
 async function changeFlag(input, article, flag, value) {
   const isActive = flag === 'active';
@@ -40,6 +49,7 @@ async function changeFlag(input, article, flag, value) {
   try {
     if (isActive) await knowledgeApi.setActive(article.id, value);
     else await knowledgeApi.setVerified(article.id, value);
+    await sincronizarIndiceArticulo(article.id);
     toast.success('Artículo actualizado correctamente.');
     await loadArticles();
   } catch (err) {
@@ -193,8 +203,10 @@ async function openForm(article) {
     if (!valid) return;
     setLoading(submit, true);
     try {
-      if (editing) await knowledgeApi.update(data.id, values);
-      else await knowledgeApi.create(values);
+      const saved = editing
+        ? await knowledgeApi.update(data.id, values)
+        : await knowledgeApi.create(values);
+      await sincronizarIndiceArticulo(saved?.id ?? data.id);
       toast.success(editing ? 'Artículo actualizado.' : 'Artículo creado. Quedará inactivo/sin verificar según las reglas del servidor.');
       modal.close('saved');
       loadArticles();
