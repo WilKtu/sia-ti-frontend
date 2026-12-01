@@ -37,7 +37,7 @@ export function normalizeIncident(raw = {}) {
 }
 
 export const incidentsApi = {
-  async list(filters = {}) {
+  async list(filters = {}, { signal } = {}) {
     const params = {
       search: filters.search,
       status: filters.status,
@@ -46,11 +46,11 @@ export const incidentsApi = {
       from: filters.from,
       to: filters.to,
     };
-    return unwrapList(await api.get('/api/incidents', { params })).map(normalizeIncident);
+    return unwrapList(await api.get('/api/incidents', { params, signal })).map(normalizeIncident);
   },
 
-  async get(id) {
-    return normalizeIncident(unwrap(await api.get(`/api/incidents/${encodeURIComponent(id)}`)));
+  async get(id, { signal } = {}) {
+    return normalizeIncident(unwrap(await api.get(`/api/incidents/${encodeURIComponent(id)}`, { signal })));
   },
 
   async create({ title, description, categoryId, priority, assignedTo }) {
@@ -64,17 +64,47 @@ export const incidentsApi = {
   },
 };
 
+/* Cache ligero en memoria + deduplicacion de peticiones concurrentes para catalogos */
+const CACHE_TTL_MS = 60_000;
+const catalogCache = {
+  categories: { data: null, expiresAt: 0, pending: null },
+  users: { data: null, expiresAt: 0, pending: null },
+};
+
+function cachedFetch(key, fetcher, { force = false } = {}) {
+  const entry = catalogCache[key];
+  const now = Date.now();
+  if (!force && entry.data && now < entry.expiresAt) return Promise.resolve(entry.data);
+  if (!force && entry.pending) return entry.pending;
+  entry.pending = fetcher()
+    .then((res) => {
+      entry.data = res;
+      entry.expiresAt = Date.now() + CACHE_TTL_MS;
+      return res;
+    })
+    .finally(() => { entry.pending = null; });
+  return entry.pending;
+}
+
 export const catalogsApi = {
-  async categories() {
-    return unwrapList(await api.get('/api/categories')).map((c) => ({
-      id: pick(c, 'id', 'category_id'),
-      name: pick(c, 'name', 'nombre') ?? '',
-    }));
+  categories(opts) {
+    return cachedFetch(
+      'categories',
+      async () => unwrapList(await api.get('/api/categories')).map((c) => ({
+        id: pick(c, 'id', 'category_id'),
+        name: pick(c, 'name', 'nombre') ?? '',
+      })),
+      opts,
+    );
   },
-  async users() {
-    return unwrapList(await api.get('/api/users')).map((u) => ({
-      id: pick(u, 'id', 'user_id'),
-      name: pick(u, 'name', 'nombre', 'full_name', 'email') ?? '',
-    }));
+  users(opts) {
+    return cachedFetch(
+      'users',
+      async () => unwrapList(await api.get('/api/users')).map((u) => ({
+        id: pick(u, 'id', 'user_id'),
+        name: pick(u, 'name', 'nombre', 'full_name', 'email') ?? '',
+      })),
+      opts,
+    );
   },
 };

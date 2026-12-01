@@ -46,11 +46,11 @@ const toPayload = (a) => ({
 });
 
 export const knowledgeApi = {
-  async list({ search } = {}) {
-    return unwrapList(await api.get('/api/knowledge', { params: { search } })).map(normalizeArticle);
+  async list({ search } = {}, { signal } = {}) {
+    return unwrapList(await api.get('/api/knowledge', { params: { search }, signal })).map(normalizeArticle);
   },
-  async get(id) {
-    return normalizeArticle(unwrap(await api.get(`/api/knowledge/${encodeURIComponent(id)}`)));
+  async get(id, { signal } = {}) {
+    return normalizeArticle(unwrap(await api.get(`/api/knowledge/${encodeURIComponent(id)}`, { signal })));
   },
   async create(article) {
     return normalizeArticle(unwrap(await api.post('/api/knowledge', toPayload(article))));

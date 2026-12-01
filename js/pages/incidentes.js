@@ -3,12 +3,12 @@ import { createTable } from '../components/table.js';
 import { openModal, confirmDialog } from '../components/modal.js';
 import { toast } from '../components/toast.js';
 import { incidentsApi, catalogsApi } from '../api/incidents.api.js';
-import { INCIDENT_STATUS, INCIDENT_PRIORITY } from '../config.js';
-import { el, qs, debounce, setLoading } from '../utils/dom.js';
+import { INCIDENT_STATUS, INCIDENT_STATUS_OPTIONS, INCIDENT_PRIORITY } from '../config.js';
+import { el, qs, debounce, setLoading, finishPreload, bindSearchShortcut, setupFiltersToggle, renderKpiStrip } from '../utils/dom.js';
 import { formatDate, formatDateTime, orDash, humanize, normalize } from '../utils/format.js';
 import { rules, validateForm, bindLiveValidation, setFieldError } from '../utils/validators.js';
 
-const state = { categories: [], users: [], requestId: 0 };
+const state = { categories: [], users: [], requestId: 0, abortController: null, activeKpi: '' };
 
 /* ---------- Helpers de presentacion ---------- */
 const statusBadge = (s) => {
@@ -67,7 +67,10 @@ function applyClientFilters(list, f) {
   const to = f.to ? new Date(`${f.to}T23:59:59.999`).getTime() : null;
   return list.filter((i) => {
     if (q && !normalize(`${i.id} ${i.title} ${i.description}`).includes(q)) return false;
-    if (f.status && i.status !== f.status) return false;
+    if (f.status) {
+      const sameProgress = f.status === 'en_progreso' && i.status === 'en_proceso';
+      if (i.status !== f.status && !sameProgress) return false;
+    }
     if (f.priority && i.priority !== f.priority) return false;
     if (f.categoryId && String(i.categoryId) !== String(f.categoryId)) return false;
     if (from || to) {
@@ -78,6 +81,26 @@ function applyClientFilters(list, f) {
   });
 }
 
+function renderKpis(list) {
+  const kpiRoot = qs('#incidents-kpis');
+  const toggleKpi = (key, apply) => {
+    state.activeKpi = state.activeKpi === key ? '' : key;
+    filtersForm.reset();
+    if (state.activeKpi) apply();
+    loadIncidents();
+  };
+  const total = list ? list.length : '—';
+  const abiertos = list ? list.filter((i) => i.status === 'abierto').length : '—';
+  const criticos = list ? list.filter((i) => i.priority === 'critica').length : '—';
+  const resueltos = list ? list.filter((i) => i.status === 'resuelto').length : '—';
+  renderKpiStrip(kpiRoot, [
+    { label: 'Total visibles', value: total, active: state.activeKpi === '', onClick: () => { state.activeKpi = ''; filtersForm.reset(); loadIncidents(); } },
+    { label: 'Abiertos', value: abiertos, tone: 'cyan', active: state.activeKpi === 'abierto', onClick: () => toggleKpi('abierto', () => { qs('#f-status').value = 'abierto'; }) },
+    { label: 'Prioridad crítica', value: criticos, tone: 'red', active: state.activeKpi === 'critica', onClick: () => toggleKpi('critica', () => { qs('#f-priority').value = 'critica'; }) },
+    { label: 'Resueltos', value: resueltos, tone: 'green', active: state.activeKpi === 'resuelto', onClick: () => toggleKpi('resuelto', () => { qs('#f-status').value = 'resuelto'; }) },
+  ]);
+}
+
 async function loadIncidents() {
   const f = readFilters();
   if (f.from && f.to && f.from > f.to) {
@@ -85,14 +108,19 @@ async function loadIncidents() {
     return;
   }
   rangeError.textContent = '';
+  state.abortController?.abort();
+  state.abortController = new AbortController();
   const myRequest = ++state.requestId;
   table.setLoading('Cargando incidentes...');
   try {
-    const list = await incidentsApi.list(f);
+    const list = await incidentsApi.list(f, { signal: state.abortController.signal });
     if (myRequest !== state.requestId) return; // respuesta obsoleta
-    table.setRows(applyClientFilters(list, f));
+    const filtered = applyClientFilters(list, f);
+    renderKpis(filtered);
+    table.setRows(filtered);
   } catch (err) {
-    if (myRequest !== state.requestId) return;
+    if (err.name === 'AbortError' || myRequest !== state.requestId) return;
+    renderKpis(null);
     table.setError(err.message);
     toast.error(err.message);
   }
@@ -103,13 +131,13 @@ function fillSelect(select, items, getValue, getLabel) {
 }
 
 function initFilters() {
-  fillSelect(qs('#f-status'), Object.entries(INCIDENT_STATUS), ([k]) => k, ([, v]) => v.label);
+  fillSelect(qs('#f-status'), INCIDENT_STATUS_OPTIONS, (k) => k, (k) => INCIDENT_STATUS[k].label);
   fillSelect(qs('#f-priority'), Object.entries(INCIDENT_PRIORITY), ([k]) => k, ([, v]) => v.label);
-  const reload = debounce(loadIncidents, 350);
+  const reload = debounce(() => { state.activeKpi = ''; loadIncidents(); }, 350);
   qs('#f-search').addEventListener('input', reload);
-  filtersForm.querySelectorAll('select, input[type=date]').forEach((n) => n.addEventListener('change', loadIncidents));
+  filtersForm.querySelectorAll('select, input[type=date]').forEach((n) => n.addEventListener('change', () => { state.activeKpi = ''; loadIncidents(); }));
   filtersForm.addEventListener('submit', (e) => { e.preventDefault(); loadIncidents(); });
-  qs('#btn-clear').addEventListener('click', () => { filtersForm.reset(); loadIncidents(); });
+  qs('#btn-clear').addEventListener('click', () => { state.activeKpi = ''; filtersForm.reset(); loadIncidents(); });
 }
 
 async function loadCatalogs() {
@@ -208,8 +236,9 @@ async function openDetail(id) {
 
 /* ---------- Cambio de estado ---------- */
 function openStatusModal(incident) {
+  const current = incident.status === 'en_proceso' ? 'en_progreso' : incident.status;
   const select = el('select', { class: 'select', id: 's-status', name: 'status' },
-    Object.entries(INCIDENT_STATUS).map(([k, v]) => el('option', { value: k, text: v.label, selected: k === incident.status })));
+    INCIDENT_STATUS_OPTIONS.map((k) => el('option', { value: k, text: INCIDENT_STATUS[k].label, selected: k === current })));
   const body = el('div', { class: 'stack' }, [
     el('p', { text: `Incidente #${incident.id}: ${incident.title}` }),
     el('div', { class: 'form-group' }, [el('label', { class: 'form-label', for: 's-status', text: 'Nuevo estado' }), select]),
@@ -240,5 +269,9 @@ function openStatusModal(incident) {
 /* ---------- Inicio ---------- */
 initNavbar();
 initFilters();
+setupFiltersToggle(qs('#btn-filters-toggle'), filtersForm);
+bindSearchShortcut(qs('#f-search'));
+renderKpis(null);
 qs('#btn-new').addEventListener('click', openCreateModal);
+finishPreload();
 loadCatalogs().then(loadIncidents);

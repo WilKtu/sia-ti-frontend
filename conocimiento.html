@@ -8,8 +8,22 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/layout.css">
+  <link rel="modulepreload" href="js/pages/conocimiento.js">
+  <link rel="modulepreload" href="js/components/navbar.js">
+  <link rel="modulepreload" href="js/components/table.js">
+  <link rel="modulepreload" href="js/api/client.js">
+  <style>
+    /* Critico minimo para evitar parpadeo antes de pintar el shell */
+    .app-preloader{position:fixed;inset:0;z-index:1200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#060d1f;color:#e8f0ff}
+    .app-preloader.is-done{opacity:0;visibility:hidden;pointer-events:none}
+  </style>
 </head>
 <body>
+  <div id="app-preloader" class="app-preloader" role="status" aria-live="polite">
+    <div class="app-preloader__ring" aria-hidden="true"></div>
+    <span class="app-preloader__text">Cargando base de conocimiento…</span>
+    <noscript><p>Active JavaScript para utilizar SIA TI.</p></noscript>
+  </div>
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
   <div id="navbar-root"></div>
 
@@ -25,15 +39,21 @@
       </div>
     </header>
 
+    <section class="kpi-strip section" id="knowledge-kpis" aria-label="Resumen de artículos"></section>
+
     <div class="alert alert--info section" role="note">
       Solo los artículos <strong>activos</strong> y <strong>verificados</strong> son elegibles como fuentes de conocimiento para el asistente.
     </div>
 
     <section class="card section" aria-label="Búsqueda y filtros">
+      <button type="button" class="btn btn-secondary filters-toggle" id="btn-filters-toggle" aria-expanded="true" aria-controls="filters-form">Ocultar filtros ▲</button>
       <form id="filters-form" class="toolbar" novalidate>
         <div class="form-group toolbar__search">
           <label class="form-label" for="f-search">Buscar artículos</label>
-          <input class="input" type="search" id="f-search" placeholder="Título, problema, síntomas, causa o solución" autocomplete="off">
+          <div class="search-wrap">
+            <input class="input" type="search" id="f-search" placeholder="Título, problema, síntomas, causa o solución" autocomplete="off">
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+          </div>
         </div>
         <div class="form-group">
           <label class="form-label" for="f-state">Elegibilidad</label>
@@ -47,6 +67,9 @@
         <div class="form-group">
           <label class="form-label" for="f-category">Categoría</label>
           <select class="select" id="f-category"><option value="">Todas</option></select>
+        </div>
+        <div class="toolbar__actions">
+          <button type="button" class="btn btn-secondary" id="btn-clear">Limpiar</button>
         </div>
       </form>
     </section>

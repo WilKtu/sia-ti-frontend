@@ -8,8 +8,22 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/layout.css">
+  <link rel="modulepreload" href="js/pages/incidentes.js">
+  <link rel="modulepreload" href="js/components/navbar.js">
+  <link rel="modulepreload" href="js/components/table.js">
+  <link rel="modulepreload" href="js/api/client.js">
+  <style>
+    /* Critico minimo para evitar parpadeo antes de pintar el shell */
+    .app-preloader{position:fixed;inset:0;z-index:1200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#060d1f;color:#e8f0ff}
+    .app-preloader.is-done{opacity:0;visibility:hidden;pointer-events:none}
+  </style>
 </head>
 <body>
+  <div id="app-preloader" class="app-preloader" role="status" aria-live="polite">
+    <div class="app-preloader__ring" aria-hidden="true"></div>
+    <span class="app-preloader__text">Cargando módulo de incidentes…</span>
+    <noscript><p>Active JavaScript para utilizar SIA TI.</p></noscript>
+  </div>
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
   <div id="navbar-root"></div>
 
@@ -17,18 +31,24 @@
     <header class="page-header">
       <div>
         <h1 class="page-header__title">Incidentes</h1>
-        <p class="page-header__subtitle">Registre, filtre y de seguimiento a los incidentes de TI.</p>
+        <p class="page-header__subtitle">Registre, filtre y dé seguimiento a los incidentes de TI.</p>
       </div>
       <div class="page-header__actions">
         <button type="button" class="btn btn-primary" id="btn-new">＋ Nuevo incidente</button>
       </div>
     </header>
 
+    <section class="kpi-strip section" id="incidents-kpis" aria-label="Resumen de incidentes"></section>
+
     <section class="card section" aria-label="Filtros de incidentes">
+      <button type="button" class="btn btn-secondary filters-toggle" id="btn-filters-toggle" aria-expanded="true" aria-controls="filters-form">Ocultar filtros ▲</button>
       <form id="filters-form" class="toolbar" novalidate>
         <div class="form-group toolbar__search">
           <label class="form-label" for="f-search">Buscar</label>
-          <input class="input" type="search" id="f-search" name="search" placeholder="Título, descripción o ID" autocomplete="off">
+          <div class="search-wrap">
+            <input class="input" type="search" id="f-search" name="search" placeholder="Título, descripción o ID" autocomplete="off">
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+          </div>
         </div>
         <div class="form-group">
           <label class="form-label" for="f-status">Estado</label>

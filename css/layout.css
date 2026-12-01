@@ -64,6 +64,9 @@
   .toolbar .toolbar__search { grid-column: 1 / -1; }
 }
 
+/* ---- Filtros colapsables en movil ---- */
+.filters-toggle { display: none; margin-bottom: var(--space-3); width: 100%; justify-content: space-between; }
+
 /* ---- Movil: menu hamburguesa ---- */
 @media (max-width: 800px) {
   .navbar__inner { padding: 0 var(--space-4); }
@@ -82,6 +85,8 @@
 
 @media (max-width: 640px) {
   .container { padding: var(--space-4) var(--space-3) var(--space-6); }
+  .filters-toggle { display: inline-flex; }
+  .toolbar.is-collapsed { display: none; }
   .toolbar { grid-template-columns: 1fr 1fr; }
   .toolbar .toolbar__search, .toolbar__actions { grid-column: 1 / -1; }
   .page-header__actions { width: 100%; }

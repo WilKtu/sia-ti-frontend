@@ -22,10 +22,14 @@ export const config = {
  */
 export const INCIDENT_STATUS = {
   abierto: { label: 'Abierto', badge: 'status-open' },
+  en_progreso: { label: 'En progreso', badge: 'status-progress' },
   en_proceso: { label: 'En proceso', badge: 'status-progress' },
   resuelto: { label: 'Resuelto', badge: 'status-resolved' },
   cerrado: { label: 'Cerrado', badge: 'status-closed' },
 };
+
+/** Claves canonicas para selectores de UI (alineadas a sql/schema.sql). */
+export const INCIDENT_STATUS_OPTIONS = ['abierto', 'en_progreso', 'resuelto', 'cerrado'];
 
 export const INCIDENT_PRIORITY = {
   baja: { label: 'Baja', badge: 'priority-low' },

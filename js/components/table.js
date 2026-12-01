@@ -2,7 +2,7 @@
  * Tabla interactiva reutilizable: ordenamiento, paginacion, estados de
  * carga/vacio/error y modo apilado en movil. Usa createElement (sin innerHTML).
  */
-import { el, mount, loadingState, emptyState, errorState } from '../utils/dom.js';
+import { el, mount, tableSkeleton, emptyState, errorState } from '../utils/dom.js';
 
 /**
  * @param {HTMLElement} container
@@ -80,22 +80,28 @@ export function createTable(container, { columns, rowKey = 'id', pageSize = 10, 
     const from = (page - 1) * pageSize + 1;
     const to = Math.min(page * pageSize, sorted.length);
 
+    const sizeSelect = el('select', { class: 'select', 'aria-label': 'Filas por página' },
+      [10, 25, 50].map((n) => el('option', { value: String(n), text: `${n}`, selected: n === pageSize })));
+    sizeSelect.addEventListener('change', () => { pageSize = Number(sizeSelect.value) || 10; page = 1; render(); });
+
+    container.setAttribute('aria-busy', 'false');
     mount(
       container,
       el('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': caption }, [table]),
-      pages > 1 || sorted.length > pageSize
-        ? el('div', { class: 'pagination' }, [
-            el('span', { 'aria-live': 'polite', text: `Mostrando ${from}–${to} de ${sorted.length}` }),
-            el('div', { class: 'pagination__controls' }, [prev, el('span', { text: `Página ${page} de ${pages}` }), next]),
-          ])
-        : el('div', { class: 'pagination' }, [el('span', { text: `${sorted.length} registro${sorted.length === 1 ? '' : 's'}` })]),
+      el('div', { class: 'pagination' }, [
+        el('span', { 'aria-live': 'polite', text: sorted.length > pageSize ? `Mostrando ${from}–${to} de ${sorted.length}` : `${sorted.length} registro${sorted.length === 1 ? '' : 's'}` }),
+        el('div', { class: 'pagination__controls' }, [
+          el('label', { class: 'pagination__size' }, [el('span', { text: 'Por página:' }), sizeSelect]),
+          ...(pages > 1 ? [prev, el('span', { text: `Página ${page} de ${pages}` }), next] : []),
+        ]),
+      ]),
     );
   }
 
   return {
     setRows(data) { rows = Array.isArray(data) ? data : []; page = 1; render(); },
-    setLoading(text) { mount(container, loadingState(text)); },
-    setError(message) { mount(container, errorState({ message, onRetry })); },
+    setLoading(text) { container.setAttribute('aria-busy', 'true'); mount(container, tableSkeleton(5, text)); },
+    setError(message) { container.setAttribute('aria-busy', 'false'); mount(container, errorState({ message, onRetry })); },
     getRows: () => rows,
   };
 }

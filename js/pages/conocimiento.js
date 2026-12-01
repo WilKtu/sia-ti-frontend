@@ -4,11 +4,11 @@ import { openModal, confirmDialog } from '../components/modal.js';
 import { toast } from '../components/toast.js';
 import { knowledgeApi } from '../api/knowledge.api.js';
 import { catalogsApi } from '../api/incidents.api.js';
-import { el, qs, debounce, setLoading } from '../utils/dom.js';
+import { el, qs, debounce, setLoading, finishPreload, bindSearchShortcut, setupFiltersToggle, renderKpiStrip } from '../utils/dom.js';
 import { formatDate, orDash, normalize, truncate } from '../utils/format.js';
 import { rules, validateForm, bindLiveValidation, setFieldError } from '../utils/validators.js';
 
-const state = { categories: [], requestId: 0, all: [] };
+const state = { categories: [], requestId: 0, all: [], abortController: null, activeKpi: '' };
 
 /* ---------- Presentacion ---------- */
 const stateBadges = (a) => el('div', { class: 'row', style: 'gap:6px' }, [
@@ -93,17 +93,44 @@ function applyFilters(list) {
   });
 }
 
+function renderKpis(list) {
+  const kpiRoot = qs('#knowledge-kpis');
+  const toggleKpi = (key) => {
+    state.activeKpi = state.activeKpi === key ? '' : key;
+    qs('#f-state').value = state.activeKpi;
+    loadArticles({ refetch: false });
+  };
+  const total = list ? list.length : '—';
+  const eligible = list ? list.filter((a) => a.active && a.verified).length : '—';
+  const unverified = list ? list.filter((a) => !a.verified).length : '—';
+  const inactive = list ? list.filter((a) => !a.active).length : '—';
+  renderKpiStrip(kpiRoot, [
+    { label: 'Total artículos', value: total, active: state.activeKpi === '', onClick: () => { state.activeKpi = ''; qs('#f-state').value = ''; loadArticles({ refetch: false }); } },
+    { label: 'Elegibles (RAG)', value: eligible, tone: 'green', active: state.activeKpi === 'eligible', onClick: () => toggleKpi('eligible') },
+    { label: 'Sin verificar', value: unverified, tone: 'yellow', active: state.activeKpi === 'unverified', onClick: () => toggleKpi('unverified') },
+    { label: 'Inactivos', value: inactive, tone: 'cyan', active: state.activeKpi === 'inactive', onClick: () => toggleKpi('inactive') },
+  ]);
+}
+
 async function loadArticles({ refetch = true } = {}) {
-  if (!refetch) { table.setRows(applyFilters(state.all)); return; }
+  if (!refetch) {
+    renderKpis(state.all);
+    table.setRows(applyFilters(state.all));
+    return;
+  }
+  state.abortController?.abort();
+  state.abortController = new AbortController();
   const myRequest = ++state.requestId;
   table.setLoading('Cargando artículos...');
   try {
-    const list = await knowledgeApi.list({ search: qs('#f-search').value.trim() });
+    const list = await knowledgeApi.list({ search: qs('#f-search').value.trim() }, { signal: state.abortController.signal });
     if (myRequest !== state.requestId) return;
     state.all = list;
+    renderKpis(list);
     table.setRows(applyFilters(list));
   } catch (err) {
-    if (myRequest !== state.requestId) return;
+    if (err.name === 'AbortError' || myRequest !== state.requestId) return;
+    renderKpis(null);
     table.setError(err.message);
     toast.error(err.message);
   }
@@ -234,10 +261,19 @@ async function reindex() {
 
 /* ---------- Inicio ---------- */
 initNavbar();
+setupFiltersToggle(qs('#btn-filters-toggle'), qs('#filters-form'));
+bindSearchShortcut(qs('#f-search'));
+renderKpis(null);
 qs('#btn-new').addEventListener('click', () => openForm());
 qs('#btn-reindex').addEventListener('click', reindex);
 qs('#f-search').addEventListener('input', debounce(() => loadArticles({ refetch: false }), 250));
-qs('#f-state').addEventListener('change', () => loadArticles({ refetch: false }));
+qs('#f-state').addEventListener('change', (e) => { state.activeKpi = e.target.value; loadArticles({ refetch: false }); });
 qs('#f-category').addEventListener('change', () => loadArticles({ refetch: false }));
+qs('#btn-clear').addEventListener('click', () => {
+  state.activeKpi = '';
+  qs('#filters-form').reset();
+  loadArticles({ refetch: false });
+});
 qs('#filters-form').addEventListener('submit', (e) => { e.preventDefault(); loadArticles(); });
+finishPreload();
 loadCatalogs().then(() => loadArticles());
