@@ -64,6 +64,9 @@ export const knowledgeApi = {
   setVerified(id, verified) {
     return api.patch(`/api/knowledge/${encodeURIComponent(id)}/verify`, { verified });
   },
+  indexArticle(id, payload = {}) {
+    return api.post(`/api/knowledge/${encodeURIComponent(id)}/index`, payload);
+  },
   reindex() {
     return api.post('/api/knowledge/reindex', {});
   },
