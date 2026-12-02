@@ -55,16 +55,25 @@ function crearTarjetaHistorial(item) {
 
   tarjeta.append(cabecera, pregunta);
 
-  const respuestaTexto = parsearRespuesta(item.respuesta);
+  const textoCrudo = typeof item.respuesta === 'object' && item.respuesta !== null
+    ? item.respuesta.respuesta
+    : item.respuesta;
+  const respuestaTexto = parsearRespuesta(textoCrudo);
   if (respuestaTexto) {
     const respuesta = document.createElement('p');
     respuesta.textContent = `Respuesta: ${respuestaTexto}`;
     tarjeta.append(respuesta);
   }
 
-  if (item.calificacion) {
+  const puntuacion = typeof item.calificacion === 'object' && item.calificacion !== null
+    ? item.calificacion.puntuacion
+    : item.calificacion;
+  const comentario = typeof item.calificacion === 'object' && item.calificacion !== null
+    ? item.calificacion.comentario
+    : item.comentario;
+  if (puntuacion) {
     const calif = document.createElement('p');
-    calif.textContent = `Calificación: ${item.calificacion}/5${item.comentario ? ` — ${item.comentario}` : ''}`;
+    calif.textContent = `Calificación: ${puntuacion}/5${comentario ? ` — ${comentario}` : ''}`;
     tarjeta.append(calif);
   }
 
@@ -80,13 +89,15 @@ async function cargarHistorial(incidenteId) {
     const datos = await obtenerHistorialAsistencia(incidenteId);
     estadoCarga.classList.add('is-hidden');
 
-    const resultados = Array.isArray(datos?.results) ? datos.results : [];
-    if (resultados.length === 0) {
+    const lista = Array.isArray(datos?.data)
+      ? datos.data
+      : Array.isArray(datos?.results) ? datos.results : [];
+    if (lista.length === 0) {
       estadoVacio.classList.remove('is-hidden');
       return;
     }
 
-    resultados.forEach((item) => {
+    lista.forEach((item) => {
       listaHistorial.append(crearTarjetaHistorial(item));
     });
   } catch (error) {
