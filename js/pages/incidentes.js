@@ -39,7 +39,7 @@ const table = createTable(qs('#incidents-table'), {
     { key: 'category', label: 'Categoría', sortable: true },
     { key: 'priority', label: 'Prioridad', sortable: true, render: (r) => priorityBadge(r.priority), sortValue: (r) => PRIORITY_ORDER.indexOf(r.priority) },
     { key: 'status', label: 'Estado', sortable: true, render: (r) => statusBadge(r.status) },
-    { key: 'assignedTo', label: 'Asignado a', sortable: true, render: (r) => orDash(r.assignedTo) },
+    { key: 'assignedTo', label: 'Usuario', sortable: true, render: (r) => orDash(r.assignedTo) },
     { key: 'createdAt', label: 'Creado', sortable: true, render: (r) => formatDate(r.createdAt), sortValue: (r) => (r.createdAt ? new Date(r.createdAt).getTime() : 0) },
     {
       key: 'actions', label: 'Acciones',
@@ -57,19 +57,26 @@ const rangeError = qs('#f-range-error');
 
 function readFilters() {
   const f = Object.fromEntries(new FormData(filtersForm).entries());
-  return { search: (f.search || '').trim(), status: f.status, categoryId: f.categoryId, priority: f.priority, from: f.from, to: f.to };
+  return {
+    q: (f.search || '').trim(),
+    estado: f.status,
+    categoria_id: f.categoryId,
+    prioridad: f.priority,
+    fecha_desde: f.from,
+    fecha_hasta: f.to,
+  };
 }
 
 /** Filtra tambien en cliente: asegura el comportamiento aunque el backend ignore algun parametro. */
 function applyClientFilters(list, f) {
-  const q = normalize(f.search);
-  const from = f.from ? new Date(`${f.from}T00:00:00`).getTime() : null;
-  const to = f.to ? new Date(`${f.to}T23:59:59.999`).getTime() : null;
+  const q = normalize(f.q);
+  const from = f.fecha_desde ? new Date(`${f.fecha_desde}T00:00:00`).getTime() : null;
+  const to = f.fecha_hasta ? new Date(`${f.fecha_hasta}T23:59:59.999`).getTime() : null;
   return list.filter((i) => {
-    if (q && !normalize(`${i.id} ${i.title} ${i.description}`).includes(q)) return false;
-    if (f.status && i.status !== f.status) return false;
-    if (f.priority && i.priority !== f.priority) return false;
-    if (f.categoryId && String(i.categoryId) !== String(f.categoryId)) return false;
+    if (q && !normalize(`${i.id} ${i.titulo} ${i.descripcion}`).includes(q)) return false;
+    if (f.estado && i.estado !== f.estado) return false;
+    if (f.prioridad && i.prioridad !== f.prioridad) return false;
+    if (f.categoria_id && String(i.categoria_id) !== String(f.categoria_id)) return false;
     if (from || to) {
       const t = i.createdAt ? new Date(i.createdAt).getTime() : NaN;
       if (Number.isNaN(t) || (from && t < from) || (to && t > to)) return false;
@@ -80,7 +87,7 @@ function applyClientFilters(list, f) {
 
 async function loadIncidents() {
   const f = readFilters();
-  if (f.from && f.to && f.from > f.to) {
+  if (f.fecha_desde && f.fecha_hasta && f.fecha_desde > f.fecha_hasta) {
     rangeError.textContent = 'La fecha inicial no puede ser posterior a la final.';
     return;
   }
@@ -139,7 +146,7 @@ function openCreateModal() {
     field({ id: 'i-description', label: 'Descripción', required: true, span2: true, hint: 'Describa síntomas, equipo afectado y mensajes de error.', control: el('textarea', { class: 'textarea', id: 'i-description', name: 'description', maxlength: '2000', 'aria-describedby': 'i-description-error' }) }),
     field({ id: 'i-category', label: 'Categoría', required: true, control: el('select', { class: 'select', id: 'i-category', name: 'categoryId' }, [el('option', { value: '', text: 'Seleccione...' }), ...state.categories.map((c) => el('option', { value: c.id, text: c.name }))]) }),
     field({ id: 'i-priority', label: 'Prioridad', required: true, control: el('select', { class: 'select', id: 'i-priority', name: 'priority' }, [el('option', { value: '', text: 'Seleccione...' }), ...priorityOptions]) }),
-    field({ id: 'i-assigned', label: 'Asignar a (opcional)', span2: true, control: el('select', { class: 'select', id: 'i-assigned', name: 'assignedTo' }, [el('option', { value: '', text: 'Sin asignar' }), ...state.users.map((u) => el('option', { value: u.id, text: u.name }))]) }),
+    field({ id: 'i-user', label: 'Usuario reportante', required: true, span2: true, control: el('select', { class: 'select', id: 'i-user', name: 'usuario_id', 'aria-describedby': 'i-user-error' }, [el('option', { value: '', text: 'Seleccione...' }), ...state.users.map((u) => el('option', { value: u.id, text: u.name }))]) }),
   ]);
 
   const schema = {
@@ -147,6 +154,7 @@ function openCreateModal() {
     description: [rules.required('La descripción es obligatoria'), rules.minLength(10, 'Describa el problema con al menos 10 caracteres'), rules.maxLength(2000)],
     categoryId: [rules.required('Seleccione una categoría')],
     priority: [rules.required('Seleccione una prioridad'), rules.oneOf(Object.keys(INCIDENT_PRIORITY))],
+    usuario_id: [rules.required('Seleccione un usuario')],
   };
   bindLiveValidation(form, schema);
 
@@ -155,7 +163,9 @@ function openCreateModal() {
   const modal = openModal({ title: 'Nuevo incidente', body: form, footer: [cancel, submit] });
   cancel.addEventListener('click', () => modal.close());
 
-  if (!state.categories.length) toast.warning('No hay categorías disponibles; no se podrá crear el incidente hasta que el catálogo cargue.');
+  if (!state.categories.length || !state.users.length) {
+    toast.warning('Los catálogos de categorías o usuarios no están disponibles; asegúrese de que carguen antes de guardar.');
+  }
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -163,7 +173,13 @@ function openCreateModal() {
     if (!valid) return;
     setLoading(submit, true);
     try {
-      const created = await incidentsApi.create({ ...values, assignedTo: form.elements.assignedTo.value });
+      const created = await incidentsApi.create({
+        titulo: values.title,
+        descripcion: values.description,
+        categoria_id: values.categoryId,
+        prioridad: values.priority,
+        usuario_id: values.usuario_id,
+      });
       toast.success(`Incidente #${created.id ?? ''} creado correctamente.`);
       modal.close('saved');
       loadIncidents();
@@ -172,7 +188,7 @@ function openCreateModal() {
       const details = err.details;
       if (details && typeof details === 'object') {
         const entries = Array.isArray(details) ? details.map((d) => [d.field || d.path, d.message || d.msg]) : Object.entries(details);
-        const map = { category_id: 'categoryId' };
+        const map = { titulo: 'title', descripcion: 'description', category_id: 'categoryId', categoria_id: 'categoryId', prioridad: 'priority' };
         entries.forEach(([k, msg]) => { const f = form.elements[map[k] || k]; if (f && msg) setFieldError(f, String(msg)); });
       }
       toast.error(err.message);
@@ -196,9 +212,10 @@ async function openDetail(id) {
       el('dt', { text: 'Categoría' }), el('dd', { text: orDash(i.category) }),
       el('dt', { text: 'Prioridad' }), el('dd', {}, [priorityBadge(i.priority)]),
       el('dt', { text: 'Estado' }), el('dd', {}, [statusBadge(i.status)]),
-      el('dt', { text: 'Asignado a' }), el('dd', { text: orDash(i.assignedTo) }),
+      el('dt', { text: 'Usuario' }), el('dd', { text: orDash(i.assignedTo) }),
       el('dt', { text: 'Creado' }), el('dd', { text: formatDateTime(i.createdAt) }),
       el('dt', { text: 'Actualizado' }), el('dd', { text: formatDateTime(i.updatedAt) }),
+      ...(i.resolvedAt ? [el('dt', { text: 'Resuelto' }), el('dd', { text: formatDateTime(i.resolvedAt) })] : []),
     ]);
     body.replaceChildren(dl);
   } catch (err) {
@@ -208,10 +225,14 @@ async function openDetail(id) {
 
 /* ---------- Cambio de estado ---------- */
 function openStatusModal(incident) {
-  const select = el('select', { class: 'select', id: 's-status', name: 'status' },
-    Object.entries(INCIDENT_STATUS).map(([k, v]) => el('option', { value: k, text: v.label, selected: k === incident.status })));
+  if (incident.estado === 'CERRADO') {
+    toast.info('Un incidente cerrado no puede cambiar de estado.');
+    return;
+  }
+  const select = el('select', { class: 'select', id: 's-status', name: 'estado' },
+    Object.entries(INCIDENT_STATUS).map(([k, v]) => el('option', { value: k, text: v.label, selected: k === incident.estado })));
   const body = el('div', { class: 'stack' }, [
-    el('p', { text: `Incidente #${incident.id}: ${incident.title}` }),
+    el('p', { text: `Incidente #${incident.id}: ${incident.titulo}` }),
     el('div', { class: 'form-group' }, [el('label', { class: 'form-label', for: 's-status', text: 'Nuevo estado' }), select]),
   ]);
   const cancel = el('button', { type: 'button', class: 'btn btn-secondary', text: 'Cancelar' });
@@ -219,7 +240,7 @@ function openStatusModal(incident) {
   const modal = openModal({ title: 'Cambiar estado', body, footer: [cancel, save], size: 'sm' });
   cancel.addEventListener('click', () => modal.close());
   save.addEventListener('click', async () => {
-    if (select.value === incident.status) { toast.info('El incidente ya tiene ese estado.'); return; }
+    if (select.value === incident.estado) { toast.info('El incidente ya tiene ese estado.'); return; }
     const label = INCIDENT_STATUS[select.value]?.label || select.value;
     const ok = await confirmDialog({ title: 'Confirmar cambio de estado', message: `¿Cambiar el incidente #${incident.id} a "${label}"?`, confirmText: 'Sí, cambiar' });
     if (!ok) return;

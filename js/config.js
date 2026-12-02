@@ -15,21 +15,18 @@ export const config = {
 };
 
 /**
- * Catalogos de estado y prioridad usados solo para etiquetas/colores de la UI.
- * PENDIENTE: confirmar los valores exactos con las constantes del backend (D).
- * La UI tambien se alimenta de lo que devuelva la API; estas claves solo
- * mapean un valor conocido a su estilo.
+ * Catalogos de estado y prioridad alineados con src/utils/constantes.js del backend (D).
  */
 export const INCIDENT_STATUS = {
-  abierto: { label: 'Abierto', badge: 'status-open' },
-  en_proceso: { label: 'En proceso', badge: 'status-progress' },
-  resuelto: { label: 'Resuelto', badge: 'status-resolved' },
-  cerrado: { label: 'Cerrado', badge: 'status-closed' },
+  ABIERTO: { label: 'Abierto', badge: 'status-open' },
+  EN_PROGRESO: { label: 'En progreso', badge: 'status-progress' },
+  RESUELTO: { label: 'Resuelto', badge: 'status-resolved' },
+  CERRADO: { label: 'Cerrado', badge: 'status-closed' },
 };
 
 export const INCIDENT_PRIORITY = {
-  baja: { label: 'Baja', badge: 'priority-low' },
-  media: { label: 'Media', badge: 'priority-medium' },
-  alta: { label: 'Alta', badge: 'priority-high' },
-  critica: { label: 'Crítica', badge: 'priority-critical' },
+  BAJA: { label: 'Baja', badge: 'priority-low' },
+  MEDIA: { label: 'Media', badge: 'priority-medium' },
+  ALTA: { label: 'Alta', badge: 'priority-high' },
+  CRITICA: { label: 'Crítica', badge: 'priority-critical' },
 };
