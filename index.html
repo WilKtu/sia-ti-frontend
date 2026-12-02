@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · SIA TI</title>
+  <meta name="description" content="Panel analítico de incidentes TI (RF07)">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <div id="navbar-root"></div>
+
+  <main class="container" id="contenido">
+    <header class="page-header">
+      <div>
+        <h1 class="page-header__title">Dashboard analítico</h1>
+        <p class="page-header__subtitle">Indicadores calculados directamente en MySQL vía <code>/api/analytics/summary</code>.</p>
+      </div>
+    </header>
+
+    <section class="card section" aria-label="Filtros analíticos">
+      <form id="dashboard-filters" class="toolbar" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="d-desde">Desde</label>
+          <input class="input" type="date" id="d-desde" name="fechaDesde">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="d-hasta">Hasta</label>
+          <input class="input" type="date" id="d-hasta" name="fechaHasta">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="d-categoria">Categoría</label>
+          <select class="select" id="d-categoria" name="categoriaId"><option value="">Todas</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="d-prioridad">Prioridad</label>
+          <select class="select" id="d-prioridad" name="prioridad">
+            <option value="">Todas</option>
+            <option value="CRITICA">Crítica</option>
+            <option value="ALTA">Alta</option>
+            <option value="MEDIA">Media</option>
+            <option value="BAJA">Baja</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="d-granularidad">Tendencia</label>
+          <select class="select" id="d-granularidad" name="granularidad">
+            <option value="semana" selected>Semanal</option>
+            <option value="dia">Diaria</option>
+          </select>
+        </div>
+        <div class="toolbar__actions">
+          <button type="submit" class="btn btn-primary" id="btn-aplicar">Aplicar</button>
+          <button type="button" class="btn btn-secondary" id="btn-limpiar">Limpiar</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="dash-carga" class="dash-state is-hidden" aria-live="polite">
+      <p>Cargando métricas desde el servidor...</p>
+    </section>
+
+    <section id="dash-error" class="dash-state dash-state--error is-hidden" role="alert">
+      <p id="dash-error-texto"></p>
+    </section>
+
+    <section id="dash-contenido" aria-live="polite">
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <span class="kpi-card__label">Total de incidentes</span>
+          <strong class="kpi-card__value" id="kpi-total">—</strong>
+          <span class="kpi-card__meta" id="kpi-total-meta"></span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-card__label">Tasa de resolución</span>
+          <strong class="kpi-card__value" id="kpi-tasa">—</strong>
+          <span class="kpi-card__meta" id="kpi-tasa-meta"></span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-card__label">Tiempo promedio global</span>
+          <strong class="kpi-card__value" id="kpi-tiempo">—</strong>
+          <span class="kpi-card__meta">Horas hasta resolución</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-card__label">Categoría más recurrente</span>
+          <strong class="kpi-card__value" id="kpi-top-cat">—</strong>
+          <span class="kpi-card__meta" id="kpi-top-cat-meta"></span>
+        </article>
+      </div>
+
+      <div class="charts-grid">
+        <section class="card section chart-card--wide">
+          <h2>Tendencia de incidentes</h2>
+          <div id="chart-tendencia"></div>
+        </section>
+
+        <section class="card section">
+          <h2>Incidentes por categoría</h2>
+          <div id="chart-categoria"></div>
+        </section>
+
+        <section class="card section">
+          <h2>Incidentes por prioridad</h2>
+          <div id="chart-prioridad"></div>
+        </section>
+
+        <section class="card section chart-card--wide">
+          <h2>Tiempo promedio de resolución por categoría (horas)</h2>
+          <div id="chart-tiempo-categoria"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">SIA TI · Sistema inteligente de análisis de incidentes tecnológicos</footer>
+
+  <script type="module" src="js/pages/dashboard.js"></script>
+</body>
+</html>
