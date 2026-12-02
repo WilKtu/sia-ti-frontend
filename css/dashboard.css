@@ -1,0 +1,90 @@
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.kpi-card {
+  padding: 1.1rem 1.25rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  display: grid;
+  gap: 0.35rem;
+}
+
+.kpi-card__label {
+  font-size: 0.85rem;
+  opacity: 0.78;
+}
+
+.kpi-card__value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #22e5ff;
+}
+
+.kpi-card__meta {
+  font-size: 0.8rem;
+  opacity: 0.72;
+}
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.25rem;
+}
+
+.chart-card--wide {
+  grid-column: 1 / -1;
+}
+
+.chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.chart-label {
+  fill: currentColor;
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.chart-value {
+  fill: currentColor;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.chart-track {
+  fill: rgba(255, 255, 255, 0.08);
+}
+
+.chart-grid {
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 1;
+}
+
+.chart-empty {
+  margin: 0.5rem 0;
+  opacity: 0.75;
+  font-size: 0.9rem;
+}
+
+.dash-state {
+  padding: 1rem 1.25rem;
+  border-radius: 10px;
+  margin-bottom: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.dash-state--error {
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+.is-hidden {
+  display: none;
+}

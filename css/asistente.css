@@ -1,0 +1,149 @@
+.assist-grid {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.assist-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.assist-form__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+.assist-state {
+  padding: 1.25rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.assist-state--loading {
+  border-color: #2f7bff;
+}
+
+.assist-state--empty {
+  border-color: #f59e0b;
+}
+
+.assist-state--error {
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+.assist-steps {
+  margin: 0.75rem 0 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.sources-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.source-card {
+  padding: 1rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  display: grid;
+  gap: 0.4rem;
+}
+
+.source-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.source-card__title {
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+.source-card__badge {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(34, 229, 255, 0.14);
+  color: #22e5ff;
+  white-space: nowrap;
+}
+
+.source-card__meta {
+  margin: 0;
+  font-size: 0.82rem;
+  opacity: 0.75;
+}
+
+.rating-box {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: grid;
+  gap: 0.75rem;
+}
+
+.stars-rating {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.stars-rating__btn {
+  background: transparent;
+  border: none;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  color: rgba(255, 255, 255, 0.25);
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.stars-rating__btn.is-active,
+.stars-rating__btn:hover {
+  color: #fbbf24;
+  transform: scale(1.1);
+}
+
+.history-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.history-item {
+  padding: 1.1rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  display: grid;
+  gap: 0.5rem;
+}
+
+.history-item__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.history-item__status {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(47, 123, 255, 0.2);
+}
+
+.is-hidden {
+  display: none;
+}
