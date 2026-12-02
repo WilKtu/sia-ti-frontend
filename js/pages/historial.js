@@ -56,7 +56,7 @@ function crearTarjetaHistorial(item) {
   tarjeta.append(cabecera, pregunta);
 
   const textoCrudo = typeof item.respuesta === 'object' && item.respuesta !== null
-    ? item.respuesta.respuesta
+    ? (item.respuesta.texto ?? item.respuesta.respuesta)
     : item.respuesta;
   const respuestaTexto = parsearRespuesta(textoCrudo);
   if (respuestaTexto) {
@@ -65,12 +65,11 @@ function crearTarjetaHistorial(item) {
     tarjeta.append(respuesta);
   }
 
-  const puntuacion = typeof item.calificacion === 'object' && item.calificacion !== null
-    ? item.calificacion.puntuacion
+  const calObj = (typeof item.respuesta === 'object' && item.respuesta !== null && item.respuesta.calificacion)
+    ? item.respuesta.calificacion
     : item.calificacion;
-  const comentario = typeof item.calificacion === 'object' && item.calificacion !== null
-    ? item.calificacion.comentario
-    : item.comentario;
+  const puntuacion = typeof calObj === 'object' && calObj !== null ? calObj.puntuacion : calObj;
+  const comentario = typeof calObj === 'object' && calObj !== null ? calObj.comentario : item.comentario;
   if (puntuacion) {
     const calif = document.createElement('p');
     calif.textContent = `Calificación: ${puntuacion}/5${comentario ? ` — ${comentario}` : ''}`;
